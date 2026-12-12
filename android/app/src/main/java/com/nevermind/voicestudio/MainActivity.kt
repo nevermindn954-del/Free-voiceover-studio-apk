@@ -35,6 +35,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var model: EditText
     private lateinit var apiKey: EditText
     private lateinit var agentOutput: EditText
+    private lateinit var providerPicker: Spinner
+    private lateinit var chatInput: EditText
+    private lateinit var chatLog: TextView
+    private val chatHistory = org.json.JSONArray()
     private var recorder: MediaRecorder? = null
     private var player: MediaPlayer? = null
     private var sampleUri: Uri? = null
@@ -138,19 +142,54 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         sectionTitle(root, "OPTIONAL CLOUD BRAIN", "05")
         val cloud = card()
-        cloud.addView(label("OpenAI-compatible API endpoint", muted, 12f))
-        endpoint = field("https://your-provider.example/v1/chat/completions")
+        cloud.addView(label("AI provider", muted, 12f))
+        providerPicker = Spinner(this)
+        providerPicker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            listOf("OpenRouter", "Groq", "Google Gemini (OpenAI-compatible)", "Custom OpenAI-compatible"))
+        cloud.addView(providerPicker, matchWrap())
+        cloud.addView(label("API endpoint", muted, 12f))
+        endpoint = field("https://openrouter.ai/api/v1/chat/completions")
         cloud.addView(endpoint, matchWrap())
-        cloud.addView(label("Model ID", muted, 12f))
-        model = field("your-model-id")
+        cloud.addView(label("Model ID (editable)", muted, 12f))
+        model = field("openrouter/free")
+        model.setText("openrouter/free")
         cloud.addView(model, matchWrap())
+        providerPicker.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                when (position) {
+                    0 -> { endpoint.setText("https://openrouter.ai/api/v1/chat/completions"); model.setText("openrouter/free") }
+                    1 -> { endpoint.setText("https://api.groq.com/openai/v1/chat/completions"); model.setText("llama-3.3-70b-versatile") }
+                    2 -> { endpoint.setText("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"); model.setText("gemini-2.0-flash") }
+                    else -> { endpoint.setText(""); model.setText("") }
+                }
+            }
+        }
         cloud.addView(label("API key (kept only in memory for this session)", muted, 12f))
         apiKey = field("Paste provider API key", true)
         cloud.addView(apiKey, matchWrap())
         cloud.addView(label("Only the script and prompt are sent when you tap a cloud agent. Voice samples are never sent by this feature.", muted, 11f))
         root.addView(cloud, matchWrap())
 
-        sectionTitle(root, "AGENT RESULT", "06")
+        sectionTitle(root, "AI MODEL CHAT", "06")
+        val chatCard = card()
+        chatLog = label("Voiceover Studio AI chat is ready. Connect a provider and API key above.", white, 13f)
+        chatCard.addView(chatLog, matchWrap())
+        chatInput = EditText(this).apply {
+            hint = "Ask an AI model anything..."
+            setHintTextColor(muted); setTextColor(white); textSize = 14f
+            minLines = 2; gravity = Gravity.TOP
+            setPadding(dp(10), dp(10), dp(10), dp(10)); background = shape(panel2, 10)
+        }
+        chatCard.addView(chatInput, matchWrap())
+        chatCard.addView(actionButton("Send message to AI", true) { sendChatMessage() })
+        chatCard.addView(actionButton("Clear chat", false) {
+            while (chatHistory.length() > 0) chatHistory.remove(0)
+            chatLog.text = "Chat cleared."
+        })
+        root.addView(chatCard, matchWrap())
+
+        sectionTitle(root, "AGENT RESULT", "07")
         val resultCard = card()
         agentOutput = EditText(this).apply {
             hint = "Writer / Director output appears here..."
@@ -299,6 +338,51 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try { val r = recorder ?: run { status.text = "●  No recording active."; return }; r.stop(); r.release(); recorder = null; sampleInfo.text = "Recorded sample saved in app cache."; status.text = "●  Recording saved. Voice cloning is not implemented." }
         catch (_: Exception) { recorder?.release(); recorder = null; status.text = "●  Recording failed. Please try again." }
     }
+    private fun sendChatMessage() {
+        val message = chatInput.text.toString().trim()
+        if (message.isEmpty()) { status.text = "●  Type a message first."; return }
+        val url = endpoint.text.toString().trim()
+        val modelId = model.text.toString().trim()
+        val key = apiKey.text.toString()
+        if (url.isBlank() || modelId.isBlank() || key.isBlank()) {
+            status.text = "●  Choose a provider, enter a model ID and add its API key."; return
+        }
+        chatInput.setText("")
+        chatHistory.put(JSONObject().put("role", "user").put("content", message))
+        chatLog.text = chatLog.text.toString() + "\n\nYou: " + message + "\n\nAI: Thinking..."
+        status.text = "●  Waiting for AI model response..."
+        thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL(url).openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"; connection.connectTimeout = 20000; connection.readTimeout = 90000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Authorization", "Bearer $key")
+                val messages = org.json.JSONArray().put(JSONObject().put("role", "system").put("content",
+                    "You are the helpful AI assistant inside Voiceover Studio. Help with scripts, narration, directing scenes, voiceover production and audio editing."))
+                for (i in 0 until chatHistory.length()) messages.put(chatHistory.getJSONObject(i))
+                val body = JSONObject().put("model", modelId).put("messages", messages).toString()
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val response = stream.bufferedReader().use { it.readText() }
+                if (code !in 200..299) throw Exception("Provider returned HTTP " + code)
+                val answer = JSONObject(response).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+                chatHistory.put(JSONObject().put("role", "assistant").put("content", answer))
+                runOnUiThread {
+                    chatLog.text = chatLog.text.toString().substringBefore("\n\nAI: Thinking...") + "\n\nAI: " + answer
+                    status.text = "●  AI reply received from " + modelId + "."
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    chatLog.text = chatLog.text.toString().replace("\n\nAI: Thinking...", "\n\nAI: Error — " + e.message)
+                    status.text = "●  AI chat failed: " + e.message
+                }
+            } finally { connection?.disconnect() }
+        }
+    }
+
     private fun runAgent(agent: String) {
         val text = script.text.toString().trim()
         if (text.isEmpty()) { status.text = "●  Enter a script first."; return }
