@@ -1,0 +1,10 @@
+flask>=3.0
+requests>=2.31
+numpy
+soundfile
+pytest
+# on-device models (installed by setup.sh on the phone)
+# llama-cpp-python
+# faster-whisper
+# kokoro-onnx
+# torch (for kNN-VC)

@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings</title><link rel="stylesheet" href="/static/style.css"></head><body><main>
+<h1>Settings</h1><form method="post">
+<section><label for="engine">Voice engine</label>
+<select id="engine" name="engine">
+<option value="local" {{ 'selected' if cfg.engine=='local' }}>On this phone (offline)</option>
+<option value="remote" {{ 'selected' if cfg.engine=='remote' }}>Remote server (Chatterbox on Colab or a PC)</option>
+{% if cfg.engine=='stub' %}<option value="stub" selected>Test tone</option>{% endif %}</select>
+<label for="remote_url">Remote server URL</label><input id="remote_url" name="remote_url" value="{{ cfg.remote_url }}" placeholder="http://192.168.1.5:5000"></section>
+<section><h2 style="font-size:1.1rem;margin:0">Cloud Brain &amp; chat model (optional)</h2>
+<p class="note">Off by default. When on, only script and chat text are sent to the provider you pick, never your voice sample. If it fails, the on-device model is used.</p>
+<label class="check"><input type="checkbox" name="cloud_enabled" {{ 'checked' if cfg.cloud_enabled }}>Use a cloud model</label>
+<label for="cloud_provider">Provider</label>
+<select id="cloud_provider" name="cloud_provider">{% for p in providers %}<option value="{{ p }}" {{ 'selected' if cfg.cloud_provider==p }}>{{ p }}</option>{% endfor %}</select>
+<label for="cloud_model">Model</label><input id="cloud_model" name="cloud_model" list="models" value="{{ cfg.cloud_model }}" placeholder="leave empty for the provider default">
+<datalist id="models">{% for m in models %}<option value="{{ m }}">{% endfor %}</datalist>
+<p class="note">FreeLLMAPI: run it on a PC or server, then set the provider to <b>freellmapi</b> and the base URL below (default <code>http://127.0.0.1:3001/v1</code> only works if it runs on this phone). Its Claude names (claude-opus-5-5, claude-sonnet-5-5, claude-fable-5-2) are routing aliases answered by free models, not real Claude. Real Claude needs the <b>anthropic</b> provider and a paid key.</p>
+<label for="cloud_base_url">Base URL (custom / FreeLLMAPI on another device)</label><input id="cloud_base_url" name="cloud_base_url" value="{{ cfg.cloud_base_url }}" placeholder="http://192.168.1.5:3001/v1">
+<label for="cloud_key">API key</label><input id="cloud_key" name="cloud_key" type="password" autocomplete="off" placeholder="{{ 'saved — leave empty to keep' if has_key else 'paste key' }}"></section>
+<button type="submit">Save</button></form><p><a href="/">← Back</a></p></main></body></html>

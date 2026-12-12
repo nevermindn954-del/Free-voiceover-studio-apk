@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voiceover Studio</title><link rel="stylesheet" href="/static/style.css"></head><body><main>
+<h1>Voiceover Studio</h1>
+<section><form id="f">
+<label for="sample">Voice sample (10+ seconds, clear speech)</label>
+<input id="sample" name="sample" type="file" accept="audio/*" required>
+<label class="check"><input type="checkbox" name="consent" required>This is my voice, or I have permission to use it.</label>
+<label for="script">Script</label>
+<textarea id="script" name="script" required></textarea>
+<button id="go" type="submit">Generate voiceover</button>
+</form><p class="note"><a href="/settings">Settings</a> · engine, Cloud Brain, FreeLLMAPI</p></section>
+<section id="prog" hidden><ul id="agents"></ul><p id="err" class="err"></p><div id="dl"></div></section>
+<section><h2 style="font-size:1.1rem;margin:0 0 8px">Assistant</h2>
+<div id="chatlog"></div><form id="cf"><input id="cm" placeholder="Ask for a script, or say 'generate it'" autocomplete="off"><button type="submit">Send</button></form>
+<div id="confirm" hidden><button id="confirmbtn" type="button">Confirm: generate voiceover</button><p class="note">Tick the consent box above first. The assistant cannot do that for you.</p></div></section>
+</main><script>
+const f=document.getElementById('f'),prog=document.getElementById('prog'),ul=document.getElementById('agents');
+f.addEventListener('submit',async e=>{e.preventDefault();const go=document.getElementById('go');go.disabled=true;
+ const r=await fetch('/generate',{method:'POST',body:new FormData(f)});const j=await r.json();
+ if(!r.ok){alert(j.error);go.disabled=false;return}
+ prog.hidden=false;document.getElementById('dl').innerHTML='';document.getElementById('err').textContent='';
+ const t=setInterval(async()=>{const s=await (await fetch('/status/'+j.job_id)).json();
+  ul.innerHTML=Object.entries(s.agents).map(([a,st])=>`<li><span>${a}</span><span class="${st}">${st}</span></li>`).join('');
+  if(s.finished){clearInterval(t);go.disabled=false;
+   if(s.error)document.getElementById('err').textContent=s.error;
+   else document.getElementById('dl').innerHTML=`<audio controls style="width:100%" src="/download/${j.job_id}/mp3"></audio><a class="btn" href="/download/${j.job_id}/mp3">Download MP3</a><a class="btn" href="/download/${j.job_id}/wav">Download WAV</a>`}
+ },1000)});
+
+const hist=[],log=document.getElementById('chatlog');
+function say(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}
+document.getElementById('cf').addEventListener('submit',async e=>{e.preventDefault();const i=document.getElementById('cm'),m=i.value.trim();if(!m)return;i.value='';say('me',m);
+ const r=await (await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:hist,message:m})})).json();
+ hist.push({role:'user',content:m},{role:'assistant',content:r.text});say('bot',r.text);
+ if(r.action&&r.action.type==='draft_script')document.getElementById('script').value=r.action.text;
+ if(r.action&&r.action.type==='start_generation')document.getElementById('confirm').hidden=false});
+document.getElementById('confirmbtn').addEventListener('click',()=>{document.getElementById('confirm').hidden=true;f.requestSubmit()});
+</script></body></html>
