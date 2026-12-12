@@ -3,7 +3,11 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-dependencies {\n    implementation 'androidx.core:core-ktx:1.15.0'\n}\n\nandroid {
+dependencies {
+    implementation 'androidx.core:core-ktx:1.15.0'
+}
+
+android {
     namespace 'com.nevermind.voicestudio'
     compileSdk 35
 
@@ -11,8 +15,8 @@ dependencies {\n    implementation 'androidx.core:core-ktx:1.15.0'\n}\n\nandroid
         applicationId 'com.nevermind.voicestudio'
         minSdk 29
         targetSdk 35
-        versionCode 3
-        versionName '0.3.0'
+        versionCode 4
+        versionName '0.4.0'
     }
 
     compileOptions {
