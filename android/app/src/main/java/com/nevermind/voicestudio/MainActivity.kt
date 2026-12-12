@@ -121,7 +121,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun startRecording() {
         try {
             val out = File(cacheDir, "voice-sample.m4a")
-            recorder = MediaRecorder(this).apply {
+            recorder = MediaRecorder().apply {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -189,7 +189,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
-        recorder?.runCatching { stop() }
+        try { recorder?.stop() } catch (_: Exception) { }
         recorder?.release()
         if (::tts.isInitialized) { tts.stop(); tts.shutdown() }
         super.onDestroy()
