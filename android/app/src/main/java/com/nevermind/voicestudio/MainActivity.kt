@@ -2,12 +2,16 @@ package com.nevermind.voicestudio
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import java.io.File
@@ -22,83 +26,218 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var sampleUri: Uri? = null
     private var ready = false
 
+    private val bg = Color.rgb(12, 15, 25)
+    private val panel = Color.rgb(23, 29, 44)
+    private val panel2 = Color.rgb(30, 38, 56)
+    private val white = Color.rgb(241, 245, 255)
+    private val muted = Color.rgb(151, 164, 188)
+    private val accent = Color.rgb(119, 103, 255)
+    private val teal = Color.rgb(54, 208, 190)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = Color.BLACK
+        window.decorView.systemUiVisibility = 0
         tts = TextToSpeech(this, this)
         buildScreen()
     }
 
     private fun buildScreen() {
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply { setBackgroundColor(bg) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 28)
-            setBackgroundColor(0xFFF5F6FA.toInt())
+            setPadding(dp(20), dp(24), dp(20), dp(30))
+            setBackgroundColor(bg)
         }
         scroll.addView(root)
         setContentView(scroll)
 
-        root.addView(TextView(this).apply {
-            text = "VOICEOVER STUDIO"
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val brand = TextView(this).apply {
+            text = "✦  VOICEOVER STUDIO"
             textSize = 13f
-            setTextColor(0xFF52627A.toInt())
+            letterSpacing = 0.12f
+            setTextColor(teal)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        top.addView(brand, LinearLayout.LayoutParams(0, dp(40), 1f))
+        val version = TextView(this).apply {
+            text = "MVP  01"
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = shape(panel2, 18)
+        }
+        top.addView(version)
+        root.addView(top)
+
+        root.addView(TextView(this).apply {
+            text = "Your voice.\nYour story."
+            textSize = 31f
+            setTextColor(white)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setPadding(0, dp(18), 0, dp(5))
         })
         root.addView(TextView(this).apply {
-            text = "Create your voiceover"
-            textSize = 27f
-            setTextColor(0xFF151B2C.toInt())
-            setPadding(0, 8, 0, 18)
+            text = "Turn a script into narration."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(20))
         })
-        root.addView(label("Your script"))
+
+        sectionTitle(root, "SCRIPT", "01")
+        val editorCard = card()
         script = EditText(this).apply {
             hint = "Paste or write your narration here..."
+            setHintTextColor(Color.rgb(111, 124, 148))
+            setTextColor(white)
+            textSize = 16f
             minLines = 7
             gravity = Gravity.TOP
-            setTextSize(16f)
-            setPadding(14, 14, 14, 14)
-            setBackgroundColor(0xFFFFFFFF.toInt())
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = null
+            setSingleLine(false)
         }
-        root.addView(script, matchWrap())
+        editorCard.addView(script, matchWrap())
+        root.addView(editorCard, matchWrap())
 
-        root.addView(label("Voice sample"))
-        sampleInfo = label("No voice sample selected")
-        root.addView(sampleInfo)
-        root.addView(button("Choose audio sample") { chooseSample() })
-        root.addView(button("Record voice sample") { startRecording() })
-        root.addView(button("Stop recording") { stopRecording() })
-
-        root.addView(label("Voice engine"))
-        root.addView(label("Android system Text-to-Speech (available offline if a voice is installed)"))
-
-        root.addView(button("Generate voiceover") { generate() })
-        root.addView(button("Listen to script") { speakPreview() })
-
-        status = label("Ready. Your script stays on this device.")
-        root.addView(status)
-
-        root.addView(label("Workflow agents"))
-        listOf("Writer", "Director", "Voice", "QA", "Mixer").forEach {
-            root.addView(label("• $it — integration planned for a later build"))
+        sectionTitle(root, "VOICE SAMPLE", "02")
+        val sampleCard = card()
+        sampleInfo = TextView(this).apply {
+            text = "No voice sample selected"
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(12))
         }
-        root.addView(label("Cloud Brain is optional and is not connected in this first build."))
+        sampleCard.addView(sampleInfo)
+        sampleCard.addView(actionButton("Choose audio sample", false) { chooseSample() })
+        sampleCard.addView(actionButton("Record voice sample", false) { startRecording() })
+        sampleCard.addView(actionButton("Stop recording", false) { stopRecording() })
+        root.addView(sampleCard, matchWrap())
+
+        sectionTitle(root, "VOICE ENGINE", "03")
+        val engineCard = card()
+        engineCard.addView(TextView(this).apply {
+            text = "ANDROID SYSTEM TTS"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(teal)
+        })
+        engineCard.addView(TextView(this).apply {
+            text = "Uses the speech voices installed on your phone. Offline use depends on your selected voice pack."
+            textSize = 13f
+            setTextColor(muted)
+            setPadding(0, dp(7), 0, dp(8))
+        })
+        engineCard.addView(actionButton("▶   Listen to script", false) { speakPreview() })
+        engineCard.addView(actionButton("✦   Generate voiceover", true) { generate() })
+        root.addView(engineCard, matchWrap())
+
+        sectionTitle(root, "STATUS", "04")
+        val statusCard = card()
+        status = TextView(this).apply {
+            text = "●  Ready — your script stays on this device."
+            textSize = 13f
+            setTextColor(teal)
+        }
+        statusCard.addView(status)
+        root.addView(statusCard, matchWrap())
+
+        sectionTitle(root, "STUDIO WORKFLOW", "05")
+        val agents = card()
+        listOf(
+            "✎   Writer" to "Script cleanup · planned",
+            "◈   Director" to "Scene pacing · planned",
+            "♫   Voice" to "Speech synthesis · Android TTS active",
+            "✓   QA" to "Audio checks · planned",
+            "▤   Mixer" to "Combine and export · planned"
+        ).forEach { (name, detail) ->
+            val line = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(7), 0, dp(7))
+            }
+            line.addView(TextView(this).apply {
+                text = name
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(white)
+            })
+            line.addView(TextView(this).apply {
+                text = detail
+                textSize = 12f
+                setTextColor(muted)
+                setPadding(0, dp(3), 0, 0)
+            })
+            agents.addView(line)
+            if (name != "▤   Mixer") agents.addView(View(this).apply { setBackgroundColor(Color.rgb(43, 51, 69)) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+        }
+        root.addView(agents, matchWrap())
+        root.addView(TextView(this).apply {
+            text = "Cloud Brain is optional and is not connected in this build."
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(0, dp(14), 0, 0)
+            gravity = Gravity.CENTER
+        })
     }
 
-    private fun label(value: String) = TextView(this).apply {
-        text = value
-        textSize = 15f
-        setTextColor(0xFF263247.toInt())
-        setPadding(0, 16, 0, 8)
+    private fun sectionTitle(root: LinearLayout, title: String, number: String) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(15), 0, dp(9))
+        }
+        row.addView(TextView(this).apply {
+            text = title
+            textSize = 11f
+            letterSpacing = 0.13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(muted)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(TextView(this).apply {
+            text = number
+            textSize = 11f
+            setTextColor(accent)
+        })
+        root.addView(row)
     }
 
-    private fun button(value: String, action: () -> Unit) = Button(this).apply {
-        text = value
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(15), dp(15), dp(15), dp(15))
+        background = shape(panel, 18)
+    }
+
+    private fun actionButton(title: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
+        text = title
         isAllCaps = false
+        textSize = 14f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(white)
+        background = shape(if (primary) accent else panel2, 12)
+        stateListAnimator = null
+        setPadding(dp(10), dp(5), dp(10), dp(5))
         setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(50)
+        ).apply { bottomMargin = dp(8) }
     }
+
+    private fun shape(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun matchWrap() = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    ).apply { bottomMargin = 8 }
+    ).apply { bottomMargin = dp(8) }
 
     private fun chooseSample() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -113,8 +252,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 41 && resultCode == Activity.RESULT_OK) {
             sampleUri = data?.data
-            sampleInfo.text = "Selected sample: ${sampleUri?.lastPathSegment ?: "audio file"}"
-            status.text = "Sample selected. This MVP stores the reference; it does not clone the voice yet."
+            sampleInfo.text = "Selected: ${sampleUri?.lastPathSegment ?: "audio file"}"
+            status.text = "●  Sample selected. This build does not clone voices."
         }
     }
 
@@ -129,10 +268,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 prepare()
                 start()
             }
-            sampleInfo.text = "Recording voice sample..."
-            status.text = "Recording. Tap Stop recording when finished."
+            sampleInfo.text = "● Recording voice sample..."
+            status.text = "●  Recording. Tap Stop recording when finished."
         } catch (e: Exception) {
-            status.text = "Recording failed: ${e.message}"
+            status.text = "●  Recording failed: ${e.message}"
             recorder?.release()
             recorder = null
         }
@@ -140,14 +279,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun stopRecording() {
         try {
-            val active = recorder ?: run { status.text = "No recording is active."; return }
+            val active = recorder ?: run { status.text = "●  No recording is active."; return }
             active.stop()
             active.release()
             recorder = null
             sampleInfo.text = "Recorded sample saved on this device."
-            status.text = "Recording saved. Voice cloning is not part of this first MVP."
+            status.text = "●  Recording saved. Voice cloning is not included yet."
         } catch (e: Exception) {
-            status.text = "Could not finish recording. Try recording again."
+            status.text = "●  Could not finish recording. Try again."
             recorder?.release()
             recorder = null
         }
@@ -158,34 +297,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (ready) {
             tts.language = Locale.getDefault()
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) { runOnUiThread { status.text = "Generating audio..." } }
-                override fun onDone(id: String?) { runOnUiThread { status.text = "Audio saved in app storage." } }
-                override fun onError(id: String?) { runOnUiThread { status.text = "Speech generation failed. Check installed TTS voices." } }
+                override fun onStart(id: String?) { runOnUiThread { status.text = "●  Generating audio..." } }
+                override fun onDone(id: String?) { runOnUiThread { status.text = "●  Audio saved in app storage." } }
+                override fun onError(id: String?) { runOnUiThread { status.text = "●  Speech generation failed. Check installed TTS voices." } }
             })
         } else {
-            status.text = "Android Text-to-Speech could not initialize."
+            status.text = "●  Android Text-to-Speech could not initialize."
         }
     }
 
     private fun generate() {
         val text = script.text.toString().trim()
-        if (text.isEmpty()) { status.text = "Please enter a script first."; return }
-        if (!ready) { status.text = "Speech engine is still starting or unavailable."; return }
+        if (text.isEmpty()) { status.text = "●  Please enter a script first."; return }
+        if (!ready) { status.text = "●  Speech engine is still starting or unavailable."; return }
         val output = File(getExternalFilesDir(null), "voiceover-${System.currentTimeMillis()}.wav")
-        val params = Bundle()
-        val result = tts.synthesizeToFile(text, params, output, "voiceover-file")
+        val result = tts.synthesizeToFile(text, Bundle(), output, "voiceover-file")
         status.text = if (result == TextToSpeech.SUCCESS) {
-            "Audio generation requested. Output: ${output.name}"
+            "●  Audio generation requested: ${output.name}"
         } else {
-            "Could not start speech generation."
+            "●  Could not start speech generation."
         }
     }
 
     private fun speakPreview() {
         val text = script.text.toString().trim()
-        if (text.isEmpty()) { status.text = "Please enter a script first."; return }
+        if (text.isEmpty()) { status.text = "●  Please enter a script first."; return }
         if (ready) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "preview")
-        else status.text = "Speech engine is not ready."
+        else status.text = "●  Speech engine is not ready."
     }
 
     override fun onDestroy() {
