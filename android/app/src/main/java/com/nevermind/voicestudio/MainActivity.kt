@@ -243,6 +243,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         drawer.addView(label("✦  VOICEOVER STUDIO", teal, 13f))
         drawer.addView(label("TOOLS & WORKSPACE", white, 20f))
         drawer.addView(label("Jump to any section", muted, 12f))
+        var activePopup: PopupWindow? = null
         val menu = listOf(
             "SCRIPT" to "SCRIPT",
             "VOICE SAMPLE" to "VOICE SAMPLE",
@@ -266,7 +267,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setOnClickListener {
                     val target = sectionAnchors[key]
                     if (target != null) scroll.post { scroll.smoothScrollTo(0, target.top) }
-                    (parent as? PopupWindow)?.dismiss()
+                    activePopup?.dismiss()
                 }
             }
             drawer.addView(item, LinearLayout.LayoutParams(
@@ -274,9 +275,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             ).apply { bottomMargin = dp(7) })
         }
         drawer.addView(actionButton("Close sidebar", false) {
-            (drawer.parent as? PopupWindow)?.dismiss()
+            activePopup?.dismiss()
         })
         val popup = PopupWindow(drawer, dp(300), ViewGroup.LayoutParams.MATCH_PARENT, true)
+        activePopup = popup
         popup.setBackgroundDrawable(shape(panel, 18))
         popup.elevation = dp(18).toFloat()
         popup.isOutsideTouchable = true
