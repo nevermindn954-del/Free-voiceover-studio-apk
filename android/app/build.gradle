@@ -3,7 +3,7 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-android {
+dependencies {\n    implementation 'androidx.core:core-ktx:1.15.0'\n}\n\nandroid {
     namespace 'com.nevermind.voicestudio'
     compileSdk 35
 
