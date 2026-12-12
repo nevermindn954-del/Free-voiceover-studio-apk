@@ -39,6 +39,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var chatInput: EditText
     private lateinit var chatLog: TextView
     private val chatHistory = org.json.JSONArray()
+    private val sectionAnchors = linkedMapOf<String, View>()
     private var recorder: MediaRecorder? = null
     private var player: MediaPlayer? = null
     private var sampleUri: Uri? = null
@@ -72,6 +73,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scroll.addView(root)
         setContentView(scroll)
 
+        root.addView(actionButton("☰  ALL TOOLS  ·  OPEN SIDEBAR", false) {
+            showToolsSidebar(scroll)
+        })
         root.addView(TextView(this).apply {
             text = "✦  VOICEOVER STUDIO     •     0.3"
             textSize = 13f
@@ -227,6 +231,56 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(16), 0, dp(8)) }
         row.addView(label(title, muted, 11f), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(label(number, accent, 11f)); root.addView(row)
+        sectionAnchors[title] = row
+    }
+
+    private fun showToolsSidebar(scroll: ScrollView) {
+        val drawer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(24), dp(18), dp(20))
+            background = shape(panel, 18)
+        }
+        drawer.addView(label("✦  VOICEOVER STUDIO", teal, 13f))
+        drawer.addView(label("TOOLS & WORKSPACE", white, 20f))
+        drawer.addView(label("Jump to any section", muted, 12f))
+        val menu = listOf(
+            "SCRIPT" to "SCRIPT",
+            "VOICE SAMPLE" to "VOICE SAMPLE",
+            "VOICE CONTROLS" to "VOICE CONTROLS",
+            "GENERATE & EXPORT" to "GENERATE & EXPORT",
+            "OPTIONAL CLOUD BRAIN" to "OPTIONAL CLOUD BRAIN",
+            "AI MODEL CHAT" to "AI MODEL CHAT",
+            "AGENT RESULT" to "AGENT RESULT",
+            "STATUS" to "STATUS"
+        )
+        menu.forEach { (caption, key) ->
+            val item = TextView(this).apply {
+                text = "  ◈   $caption"
+                textSize = 14f
+                setTextColor(white)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), 0, dp(8), 0)
+                background = shape(panel2, 10)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val target = sectionAnchors[key]
+                    if (target != null) scroll.post { scroll.smoothScrollTo(0, target.top) }
+                    (parent as? PopupWindow)?.dismiss()
+                }
+            }
+            drawer.addView(item, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
+            ).apply { bottomMargin = dp(7) })
+        }
+        drawer.addView(actionButton("Close sidebar", false) {
+            (drawer.parent as? PopupWindow)?.dismiss()
+        })
+        val popup = PopupWindow(drawer, dp(300), ViewGroup.LayoutParams.MATCH_PARENT, true)
+        popup.setBackgroundDrawable(shape(panel, 18))
+        popup.elevation = dp(18).toFloat()
+        popup.isOutsideTouchable = true
+        popup.showAtLocation(scroll, Gravity.START or Gravity.TOP, dp(8), dp(28))
     }
     private fun card() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(14)); background = shape(panel, 17) }
     private fun actionButton(title: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
