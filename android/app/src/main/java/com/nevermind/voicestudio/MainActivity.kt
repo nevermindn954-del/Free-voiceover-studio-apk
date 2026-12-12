@@ -2,6 +2,7 @@ package com.nevermind.voicestudio
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -258,6 +259,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startRecording() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 42)
+            status.text = "●  Microphone permission requested. Tap Record again after allowing it."
+            return
+        }
         try {
             val out = File(cacheDir, "voice-sample.m4a")
             recorder = MediaRecorder().apply {
@@ -274,6 +280,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             status.text = "●  Recording failed: ${e.message}"
             recorder?.release()
             recorder = null
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 42 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            status.text = "●  Microphone permission granted. Tap Record voice sample."
+        } else if (requestCode == 42) {
+            status.text = "●  Microphone permission denied."
         }
     }
 
